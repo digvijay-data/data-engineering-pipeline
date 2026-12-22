@@ -1,0 +1,109 @@
+version: 2
+models:
+  - name: int_trips
+    description: Every raw row once, typed, with a verdict and its real duration.
+    columns:
+      - name: row_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [valid, duplicate, missing_ride_id, bad_timestamp, ends_before_start, outside_city]
+      - name: ride_id
+        data_tests:
+          - unique: {config: {where: "row_status = 'valid'"}}
+      - name: duration_seconds
+        data_tests:
+          - not_null: {config: {where: "row_status = 'valid'"}}
+  - name: int_station_months
+    description: Departures and arrivals per published station id and month.
+  - name: int_station_ids
+    description: One row per published station id.
+  - name: int_station_successors
+    description: Pairs of ids that are the same physical station.
+    columns:
+      - {name: old_id, data_tests: [not_null]}
+      - {name: new_id, data_tests: [not_null]}
+  - name: int_station_map
+    description: Published id to current id.
+
+unit_tests:
+  - name: clock_change_durations
+    description: Trips around the two clock changes get their real elapsed time.
+    model: int_trips
+    overrides: {macros: {is_incremental: false}}
+    given:
+      - input: ref('stg_cities')
+        rows: &cities
+          - {city: chicago, timezone: America/Chicago, south: 41, west: -89, north: 43, east: -87}
+      - input: ref('stg_trips')
+        rows:
+          # 1:50 to 1:10 is 20 minutes, through the repeated hour
+          - {city: chicago, ride_id: back, started_at: "2026-11-01 01:50:00", ended_at: "2026-11-01 01:10:00", start_lat: 42, start_lng: -88, _file_month: "2026-11-01", _source_file: f, _row_number: 1}
+          # 0:30 to 2:15 is 2h45, not 1h45
+          - {city: chicago, ride_id: across, started_at: "2026-11-01 00:30:00", ended_at: "2026-11-01 02:15:00", start_lat: 42, start_lng: -88, _file_month: "2026-11-01", _source_file: f, _row_number: 2}
+          # both times in the repeated hour: 10 minutes, but it could be the first or second pass
+          - {city: chicago, ride_id: inside, started_at: "2026-11-01 01:10:00", ended_at: "2026-11-01 01:20:00", start_lat: 42, start_lng: -88, _file_month: "2026-11-01", _source_file: f, _row_number: 3}
+          # 1:50 to 2:10 is 20 minutes on the second pass or 80 on the first: take the shorter, keep the flag
+          - {city: chicago, ride_id: out, started_at: "2026-11-01 01:50:00", ended_at: "2026-11-01 02:10:00", start_lat: 42, start_lng: -88, _file_month: "2026-11-01", _source_file: f, _row_number: 6}
+          # clocks jump from 2:00 to 3:00, so 1:55 to 3:05 is 10 minutes
+          - {city: chicago, ride_id: forward, started_at: "2026-03-08 01:55:00", ended_at: "2026-03-08 03:05:00", start_lat: 42, start_lng: -88, _file_month: "2026-03-01", _source_file: f, _row_number: 4}
+          - {city: chicago, ride_id: normal, started_at: "2026-06-01 10:00:00", ended_at: "2026-06-01 10:15:00", start_lat: 42, start_lng: -88, _file_month: "2026-06-01", _source_file: f, _row_number: 5}
+    expect:
+      rows:
+        - {ride_id: back, row_status: valid, duration_seconds: 1200, clock_change: corrected}
+        - {ride_id: across, row_status: valid, duration_seconds: 9900, clock_change: corrected}
+        - {ride_id: inside, row_status: valid, duration_seconds: 600, clock_change: ambiguous}
+        - {ride_id: out, row_status: valid, duration_seconds: 1200, clock_change: ambiguous}
+        - {ride_id: forward, row_status: valid, duration_seconds: 600, clock_change: corrected}
+        - {ride_id: normal, row_status: valid, duration_seconds: 900, clock_change: none}
+
+  - name: bad_rows_get_a_reason
+    model: int_trips
+    overrides: {macros: {is_incremental: false}}
+    given:
+      - input: ref('stg_cities')
+        rows: *cities
+      - input: ref('stg_trips')
+        rows:
+          # the same overnight trip in two monthly files: the later file wins
+          - {city: chicago, ride_id: twice, started_at: "2026-04-30 23:50:00", ended_at: "2026-05-01 00:10:00", start_lat: 42, start_lng: -88, _file_month: "2026-04-01", _source_file: april, _row_number: 1}
+          - {city: chicago, ride_id: twice, started_at: "2026-04-30 23:50:00", ended_at: "2026-05-01 00:10:00", start_lat: 42, start_lng: -88, _file_month: "2026-05-01", _source_file: may, _row_number: 1}
+          - {city: chicago, ride_id: null, started_at: "2026-05-02 10:00:00", ended_at: "2026-05-02 10:10:00", start_lat: 42, start_lng: -88, _file_month: "2026-05-01", _source_file: may, _row_number: 2}
+          - {city: chicago, ride_id: null, started_at: "2026-05-02 10:00:00", ended_at: "2026-05-02 10:10:00", start_lat: 42, start_lng: -88, _file_month: "2026-05-01", _source_file: may, _row_number: 3}
+          - {city: chicago, ride_id: notime, started_at: null, ended_at: "2026-05-02 10:10:00", start_lat: 42, start_lng: -88, _file_month: "2026-05-01", _source_file: may, _row_number: 4}
+          - {city: chicago, ride_id: backwards, started_at: "2026-05-02 10:10:00", ended_at: "2026-05-02 10:00:00", start_lat: 42, start_lng: -88, _file_month: "2026-05-01", _source_file: may, _row_number: 5}
+          - {city: chicago, ride_id: ocean, started_at: "2026-05-02 10:00:00", ended_at: "2026-05-02 10:10:00", start_lat: 0, start_lng: 0, _file_month: "2026-05-01", _source_file: may, _row_number: 6}
+    expect:
+      rows:
+        - {_source_file: april, _row_number: 1, row_status: duplicate}
+        - {_source_file: may, _row_number: 1, row_status: valid}
+        - {_source_file: may, _row_number: 2, row_status: missing_ride_id}
+        - {_source_file: may, _row_number: 3, row_status: missing_ride_id}
+        - {_source_file: may, _row_number: 4, row_status: bad_timestamp}
+        - {_source_file: may, _row_number: 5, row_status: ends_before_start}
+        - {_source_file: may, _row_number: 6, row_status: outside_city}
+
+  - name: renumbered_stations_are_linked
+    model: int_station_successors
+    given:
+      - input: ref('int_station_ids')
+        rows:
+          # same name, new id, 40 m apart
+          - {city: chicago, station_id: "13156", name_key: aberdeenmonroe, first_name_key: aberdeenmonroe, lat: 41.8804, lng: -87.6555, first_month: "2025-01-01", last_month: "2025-05-01"}
+          - {city: chicago, station_id: CHI1, name_key: aberdeenmonroe, first_name_key: aberdeenmonroe, lat: 41.8800, lng: -87.6555, first_month: "2025-06-01", last_month: "2026-11-01"}
+          # renamed on the same spot
+          - {city: chicago, station_id: "200", name_key: michiganave, first_name_key: michiganave, lat: 41.9000, lng: -87.6200, first_month: "2025-01-01", last_month: "2025-05-01"}
+          - {city: chicago, station_id: CHI2, name_key: navypier, first_name_key: navypier, lat: 41.9001, lng: -87.6200, first_month: "2025-06-01", last_month: "2026-11-01"}
+          # moved 60 m, new id under the old name, renamed afterwards
+          - {city: chicago, station_id: "500", name_key: streetergrand, first_name_key: streetergrand, lat: 41.8900, lng: -87.6100, first_month: "2025-01-01", last_month: "2025-05-01"}
+          - {city: chicago, station_id: CHI5, name_key: pier, first_name_key: streetergrand, lat: 41.89054, lng: -87.6100, first_month: "2025-06-01", last_month: "2026-11-01"}
+          # a different station 200 m away, active at the same time as 300: not a successor
+          - {city: chicago, station_id: "300", name_key: clarkst, first_name_key: clarkst, lat: 41.9500, lng: -87.6500, first_month: "2025-01-01", last_month: "2026-11-01"}
+          - {city: chicago, station_id: CHI3, name_key: clarkst, first_name_key: clarkst, lat: 41.9518, lng: -87.6500, first_month: "2025-06-01", last_month: "2026-11-01"}
+          # really closed
+          - {city: chicago, station_id: "400", name_key: gone, first_name_key: gone, lat: 41.7000, lng: -87.6000, first_month: "2025-01-01", last_month: "2025-05-01"}
+    expect:
+      rows:
+        - {old_id: "13156", new_id: CHI1, name_match: true}
+        - {old_id: "200", new_id: CHI2, name_match: false}
+        - {old_id: "500", new_id: CHI5, name_match: true}

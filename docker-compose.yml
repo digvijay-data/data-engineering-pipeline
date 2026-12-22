@@ -1,0 +1,21 @@
+# One container with the whole of Airflow in it: right for a demo or a small VM.
+# For production, use the official Airflow Helm chart or a managed service with the same image.
+services:
+  airflow:
+    build: .
+    command: standalone
+    ports: ["127.0.0.1:8080:8080"]
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - warehouse:/opt/rideflow/data
+      - airflow-state:/opt/airflow/state
+    environment:
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/state/airflow.db
+      # No login, so the port is published on localhost only
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "True"
+
+volumes:
+  warehouse:
+  airflow-state:

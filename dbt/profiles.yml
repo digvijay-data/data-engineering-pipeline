@@ -1,0 +1,28 @@
+rideflow:
+  target: duckdb
+  outputs:
+    duckdb:
+      type: duckdb
+      path: "{{ env_var('RIDEFLOW_DUCKDB', '../data/warehouse.duckdb') }}"
+      schema: analytics
+      threads: 4
+
+    bigquery:
+      type: bigquery
+      method: "{{ env_var('BQ_AUTH_METHOD', 'oauth') }}"
+      keyfile: "{{ env_var('GOOGLE_APPLICATION_CREDENTIALS', '') }}"
+      project: "{{ env_var('GCP_PROJECT', 'demo') }}"
+      dataset: analytics
+      location: "{{ env_var('BQ_LOCATION', 'US') }}"
+      threads: 4
+      # A mistake should cost cents, not a month's budget.
+      maximum_bytes_billed: 20000000000
+
+    bigquery_emulator:
+      type: bigquery
+      method: oauth-secrets
+      token: none
+      project: demo
+      dataset: analytics
+      threads: 1
+      api_endpoint: "{{ env_var('BIGQUERY_EMULATOR_HOST', 'http://localhost:9050') }}"

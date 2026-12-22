@@ -1,0 +1,18 @@
+version: 2
+sources:
+  - name: raw
+    description: Files exactly as published, every column as text. Written only by the loader.
+    schema: raw
+    tables:
+      - name: trips_chicago
+      - name: trips_washington_dc
+      - name: trips_jersey_city
+      - name: weather
+  - name: ops
+    description: The pipeline's own log.
+    schema: ops
+    tables:
+      - name: file_log
+      - name: file_profile
+      - name: check_results
+      - name: alerts

@@ -1,0 +1,54 @@
+# One entry per source system. Adding a city that publishes the same trip format is a config change only
+# (see docs/ONBOARDING.md).
+start_month: "2025-01"
+
+cities:
+  chicago:
+    label: Chicago
+    operator: Divvy
+    bucket: divvy-tripdata
+    # File names are not consistent over time, so the pattern only fixes the month and the suffix.
+    key_pattern: '^(?P<ym>\d{6})-divvy-tripdata(\.csv)?\.zip$'
+    timezone: America/Chicago
+    weather_station: USW00094846      # O'Hare
+    bbox: [41.40, -88.20, 42.40, -87.30]   # south, west, north, east
+
+  washington_dc:
+    label: Washington DC
+    operator: Capital Bikeshare
+    bucket: capitalbikeshare-data
+    key_pattern: '^(?P<ym>\d{6})-capitalbikeshare-tripdata(\.csv)?\.zip$'
+    timezone: America/New_York
+    weather_station: USW00013743      # Reagan National
+    bbox: [38.55, -77.80, 39.35, -76.40]
+
+  jersey_city:
+    label: Jersey City
+    operator: Citi Bike (NJ)
+    bucket: tripdata
+    key_prefix: JC-
+    key_pattern: '^JC-(?P<ym>\d{6})-citibike-tripdata(\.csv)?\.zip$'
+    timezone: America/New_York
+    weather_station: USW00014734      # Newark Liberty
+    bbox: [40.50, -74.30, 41.00, -73.70]
+
+# A month's file normally appears in the first days of the next month.
+freshness:
+  trips_due_day: 15        # alert if last month's file is still missing after this day
+  weather_max_lag_days: 21  # NOAA's archive usually trails by one to two weeks
+
+gate:
+  max_bad_timestamp_share: 0.001
+  max_duplicate_share: 0.001
+  max_null_id_share: 0.0
+  min_in_month_share: 0.99
+  max_missing_days: 1                 # up to this many empty days warn, more block
+  max_negative_duration_share: 0.0005
+  max_outside_city_share: 0.001
+  max_unknown_category_share: 0.001
+  seasonal_row_ratio: [0.55, 1.8]     # vs same month last year, scaled by last month's growth
+  previous_row_ratio: [0.25, 4.0]     # used only while there is no last year to compare with
+  max_hour_profile_shift: 0.20        # total variation distance of trips by hour of day
+  duration_ratio: [0.6, 1.67]         # median trip length vs last month
+  max_station_null_change: 0.08       # change in share of trips without a start station
+  min_station_id_overlap: 0.5         # share of this month's station ids already known last month

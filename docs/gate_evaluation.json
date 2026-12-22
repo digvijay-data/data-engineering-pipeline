@@ -1,0 +1,219 @@
+{
+  "broken_files": 156,
+  "caught": 137,
+  "faults": [
+    {
+      "fault": "cut_download",
+      "story": "The download stopped at 70%",
+      "files": 9,
+      "blocked": 9,
+      "warned": 0,
+      "missed": 0,
+      "caught_by": [
+        "file_archive"
+      ]
+    },
+    {
+      "fault": "error_page",
+      "story": "The server returned an error page instead of the file",
+      "files": 9,
+      "blocked": 9,
+      "warned": 0,
+      "missed": 0,
+      "caught_by": [
+        "file_archive"
+      ]
+    },
+    {
+      "fault": "renamed_column",
+      "story": "member_casual was renamed to rider_type",
+      "files": 9,
+      "blocked": 9,
+      "warned": 0,
+      "missed": 0,
+      "caught_by": [
+        "file_columns"
+      ]
+    },
+    {
+      "fault": "half_missing",
+      "story": "Half of the trips are missing, spread evenly",
+      "files": 9,
+      "blocked": 7,
+      "warned": 0,
+      "missed": 2,
+      "caught_by": [
+        "row_count"
+      ]
+    },
+    {
+      "fault": "last_days_missing",
+      "story": "The export stopped five days before the month ended",
+      "files": 9,
+      "blocked": 9,
+      "warned": 0,
+      "missed": 0,
+      "caught_by": [
+        "all_days_present"
+      ]
+    },
+    {
+      "fault": "repeated_rows",
+      "story": "5% of the trips were exported twice",
+      "files": 9,
+      "blocked": 9,
+      "warned": 0,
+      "missed": 0,
+      "caught_by": [
+        "ride_id_unique"
+      ]
+    },
+    {
+      "fault": "wrong_month",
+      "story": "Last month's file was uploaded under this month's name",
+      "files": 9,
+      "blocked": 9,
+      "warned": 0,
+      "missed": 0,
+      "caught_by": [
+        "all_days_present",
+        "month_boundary",
+        "right_month",
+        "row_count"
+      ]
+    },
+    {
+      "fault": "times_in_utc",
+      "story": "Times switched from local to UTC",
+      "files": 9,
+      "blocked": 9,
+      "warned": 0,
+      "missed": 0,
+      "caught_by": [
+        "hour_of_day_pattern",
+        "month_boundary",
+        "trip_direction"
+      ]
+    },
+    {
+      "fault": "date_format",
+      "story": "One in ten rows uses day-first dates",
+      "files": 9,
+      "blocked": 9,
+      "warned": 0,
+      "missed": 0,
+      "caught_by": [
+        "timestamps_valid"
+      ]
+    },
+    {
+      "fault": "swapped_coordinates",
+      "story": "Latitude and longitude are swapped",
+      "files": 9,
+      "blocked": 9,
+      "warned": 0,
+      "missed": 0,
+      "caught_by": [
+        "inside_city"
+      ]
+    },
+    {
+      "fault": "start_end_swapped",
+      "story": "Start and end times are swapped",
+      "files": 9,
+      "blocked": 9,
+      "warned": 0,
+      "missed": 0,
+      "caught_by": [
+        "trip_direction",
+        "trip_length"
+      ]
+    },
+    {
+      "fault": "rider_types_renamed",
+      "story": "member/casual became Subscriber/Customer",
+      "files": 9,
+      "blocked": 9,
+      "warned": 0,
+      "missed": 0,
+      "caught_by": [
+        "rider_types_known"
+      ]
+    },
+    {
+      "fault": "empty_end_times",
+      "story": "End time is empty on 1% of trips",
+      "files": 9,
+      "blocked": 9,
+      "warned": 0,
+      "missed": 0,
+      "caught_by": [
+        "timestamps_valid"
+      ]
+    },
+    {
+      "fault": "ids_rounded",
+      "story": "Someone opened the file in a spreadsheet and long ids were rounded",
+      "files": 3,
+      "blocked": 3,
+      "warned": 0,
+      "missed": 0,
+      "caught_by": [
+        "ride_id_format",
+        "ride_id_unique"
+      ]
+    },
+    {
+      "fault": "stations_blanked",
+      "story": "Station is missing on an extra 20% of trips",
+      "files": 9,
+      "blocked": 0,
+      "warned": 9,
+      "missed": 0,
+      "caught_by": [
+        "station_coverage"
+      ]
+    },
+    {
+      "fault": "stations_renumbered",
+      "story": "Every station got a new id",
+      "files": 9,
+      "blocked": 0,
+      "warned": 9,
+      "missed": 0,
+      "caught_by": [
+        "station_ids_stable"
+      ]
+    },
+    {
+      "fault": "one_hour_off",
+      "story": "Times are one hour late",
+      "files": 9,
+      "blocked": 1,
+      "warned": 0,
+      "missed": 8,
+      "caught_by": [
+        "trip_direction"
+      ]
+    },
+    {
+      "fault": "few_missing",
+      "story": "5% of the trips are missing, spread evenly",
+      "files": 9,
+      "blocked": 0,
+      "warned": 0,
+      "missed": 9,
+      "caught_by": []
+    }
+  ],
+  "real_files": [
+    {
+      "verdict": "pass",
+      "files": 57
+    },
+    {
+      "verdict": "warn",
+      "files": 12
+    }
+  ]
+}

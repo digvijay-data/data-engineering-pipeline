@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rideflow"
+version = "1.0.0"
+description = "Tested batch data pipeline: public trip files and weather to analytics tables, with a quality gate"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Digvijay" }]
+dependencies = [
+    "duckdb>=1.4",
+    "requests>=2.32",
+    "pyyaml>=6",
+    "dbt-core>=1.10,<2",
+    "dbt-duckdb>=1.9",
+]
+
+[project.optional-dependencies]
+bigquery = ["dbt-bigquery>=1.10", "google-cloud-bigquery>=3.25"]
+app = ["streamlit>=1.40", "plotly>=5.24", "pandas>=2.2"]
+dev = ["pytest>=8", "ruff>=0.8"]
+
+[project.scripts]
+rideflow = "rideflow.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["bigquery: needs the BigQuery emulator (set BIGQUERY_EMULATOR_HOST)"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["dbt"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "C4", "SIM"]
+ignore = ["S608", "S603", "S607", "S314", "S405"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S106", "S311"]
+"app/*" = ["E501", "C408"]

@@ -1,0 +1,43 @@
+version: 2
+models:
+  - name: dim_station
+    description: One row per physical station, after matching renumbered ids.
+    columns:
+      - {name: station_key, description: "city:current id", data_tests: [unique, not_null]}
+      - {name: station_name, data_tests: [not_null]}
+      - {name: former_id, description: The most recent other id this station was published under}
+      - {name: id_count, description: How many ids it has had}
+  - name: fct_trips
+    description: Valid, de-duplicated trips of a minute or more. Durations are in real elapsed time.
+    columns:
+      - name: ride_id
+        data_tests: [not_null]
+      - name: start_station_key
+        description: Null for electric bikes parked outside a station.
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_station'), field: station_key}}
+      - name: end_station_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_station'), field: station_key}}
+  - name: mart_daily_city
+    description: Daily ridership with weather, holidays and a verdict on unusual days.
+    columns:
+      - {name: trips, description: Trips started that day, data_tests: [not_null]}
+      - {name: expected_trips, description: Median of the same weekday in the previous four weeks}
+      - name: day_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [no baseline, normal, snow, rain, holiday, cold, warm, rebound, check data]
+  - name: mart_station_month
+    description: Departures, arrivals and net flow per station and month.
+    columns:
+      - name: station_key
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_station'), field: station_key}}
+  - name: mart_station_churn
+    description: Stations opened and closed per month, on raw ids and after matching.
+  - name: mart_data_quality
+    description: Rows kept, removed and corrected per city and month.
+  - name: rejected_trips
+    description: Rows kept out of the marts, with the reason and source file.

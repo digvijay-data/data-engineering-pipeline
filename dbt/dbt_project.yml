@@ -1,0 +1,34 @@
+name: rideflow
+version: "1.0.0"
+config-version: 2
+profile: rideflow
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+target-path: "target"
+clean-targets: ["target"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+# `rideflow` passes the real list from config/cities.yml with --vars.
+vars:
+  cities: []
+
+models:
+  rideflow:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  rideflow:
+    +schema: staging
