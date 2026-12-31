@@ -52,6 +52,28 @@ def test_each_check(change, check, status):
     assert verdicts(**change) == {check: status}
 
 
+def commuter_day(longer=0.0):
+    """Two rush hours. `longer` moves riders from the peaks into the evening, as summer does."""
+    day = [1, 1, 1, 1, 1, 3, 8, 14, 18, 9, 7, 8, 10, 10, 10, 13, 20, 26, 20, 13, 9, 7, 5, 3]
+    day = [v * (1 - longer) for v in day]
+    for hour in (19, 20, 21, 22):
+        day[hour] += sum(day) * longer / 4
+    return [v / sum(day) for v in day]
+
+
+@pytest.mark.parametrize("hours", [1, -1, 5])
+def test_a_wrong_clock_blocks(hours):
+    before = BASE | {"hour_share": commuter_day()}
+    late = [commuter_day(0.05)[(h - hours) % 24] for h in range(24)]
+    found = verdicts(before, hour_share=late)
+    assert found["clock"] == "block"
+    assert gate.clock_shift(late, before["hour_share"])[0] == hours
+
+
+def test_a_longer_day_is_not_a_wrong_clock():
+    assert verdicts(BASE | {"hour_share": commuter_day()}, hour_share=commuter_day(0.12)) == {}
+
+
 def test_volume_uses_last_year_once_there_is_one():
     december = BASE | {"row_count": 4_000, "in_month": 4_000, "no_start_station": 600}
     year = {"last_year": BASE | {"row_count": 3_900}, "last_year_previous": BASE}

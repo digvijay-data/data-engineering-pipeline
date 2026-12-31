@@ -88,6 +88,11 @@ FAULTS = [
           "cast(try_cast(started_at as timestamp) + interval 1 hour as varchar) as started_at, "
           "cast(try_cast(ended_at as timestamp) + interval 1 hour as varchar) as ended_at) "
           "from {t}"),
+    Fault("one_hour_early", "Times are one hour early",
+          "select * replace ("
+          "cast(try_cast(started_at as timestamp) - interval 1 hour as varchar) as started_at, "
+          "cast(try_cast(ended_at as timestamp) - interval 1 hour as varchar) as ended_at) "
+          "from {t}"),
     Fault("few_missing", "5% of the trips are missing, spread evenly",
           "select * from {t} where hash(_row_number) % 20 <> 0"),
 ]  # fmt: skip

@@ -202,7 +202,7 @@ def page_gate() -> None:
     st.write(
         f"Real monthly files were broken in {len(scores['faults'])} ways, then checked exactly as "
         f"the pipeline checks them. **{scores['caught']} of {scores['broken_files']} broken files "
-        "were caught.** It mostly misses two subtle faults, shown at the bottom."
+        "were caught.** What slips through is trips missing evenly across the month."
     )
     df = pd.DataFrame(scores["faults"]).iloc[::-1]
     fig = go.Figure()

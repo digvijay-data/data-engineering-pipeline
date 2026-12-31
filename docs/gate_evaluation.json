@@ -1,6 +1,6 @@
 {
-  "broken_files": 156,
-  "caught": 137,
+  "broken_files": 165,
+  "caught": 154,
   "faults": [
     {
       "fault": "cut_download",
@@ -90,6 +90,7 @@
       "warned": 0,
       "missed": 0,
       "caught_by": [
+        "clock",
         "hour_of_day_pattern",
         "month_boundary",
         "trip_direction"
@@ -189,10 +190,23 @@
       "fault": "one_hour_off",
       "story": "Times are one hour late",
       "files": 9,
-      "blocked": 1,
+      "blocked": 9,
       "warned": 0,
-      "missed": 8,
+      "missed": 0,
       "caught_by": [
+        "clock",
+        "trip_direction"
+      ]
+    },
+    {
+      "fault": "one_hour_early",
+      "story": "Times are one hour early",
+      "files": 9,
+      "blocked": 9,
+      "warned": 0,
+      "missed": 0,
+      "caught_by": [
+        "clock",
         "trip_direction"
       ]
     },

@@ -49,6 +49,7 @@ gate:
   seasonal_row_ratio: [0.55, 1.8]     # vs same month last year, scaled by last month's growth
   previous_row_ratio: [0.25, 4.0]     # used only while there is no last year to compare with
   max_hour_profile_shift: 0.20        # total variation distance of trips by hour of day
+  max_clock_fit_gain: 1.5             # block when the day fits last month this much better after moving it by whole hours
   duration_ratio: [0.6, 1.67]         # median trip length vs last month
   max_station_null_change: 0.08       # change in share of trips without a start station
   min_station_id_overlap: 0.5         # share of this month's station ids already known last month

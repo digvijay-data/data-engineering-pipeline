@@ -106,6 +106,20 @@ def _limit(name: str, share: float, limit: float, message: str, status: str = BL
                  message if bad else "")  # fmt: skip
 
 
+def clock_shift(now: list[float], before: list[float]) -> tuple[int, float]:
+    """How many hours to move `now` so that it fits `before` best, and how much better it then fits.
+
+    Seasons stretch a day but do not slide it, so a file whose day fits better after sliding it has
+    the wrong clock. A plain distance misses one hour: summer and winter differ by nearly as much.
+    """
+    miss = {}
+    for hours in range(-11, 13):
+        moved = [now[(h + hours) % 24] for h in range(24)]
+        miss[hours] = sum(abs(a - b) for a, b in zip(moved, before, strict=True)) / 2
+    best = min(miss, key=lambda h: (miss[h], abs(h)))
+    return best, miss[0] / max(miss[best], 1e-9)
+
+
 def convention(p: dict) -> str | None:
     """Is a trip that runs past midnight on the last day filed under its start or end month?"""
     if p["crosses_in"] and not p["crosses_out"]:
@@ -187,6 +201,16 @@ def run_checks(
               f"at most {limit:.0%}",
               "Trips moved to different hours of the day; the time zone may have changed"
               if shift > limit else "")
+    )  # fmt: skip
+
+    hours, better = clock_shift(current["hour_share"], previous["hour_share"])
+    bad = hours != 0 and better > rules["max_clock_fit_gain"]
+    out.append(
+        Check("clock", BLOCK if bad else PASS,
+              f"fits {better:.1f}x better moved by {abs(hours)} h" if hours else "fits as it is",
+              "the same clock as last month",
+              f"All times look {abs(hours)} hour{'s' if abs(hours) > 1 else ''} "
+              f"{'late' if hours > 0 else 'early'}; the time zone may have changed" if bad else "")
     )  # fmt: skip
 
     ratio = (current["median_seconds"] or 0) / (previous["median_seconds"] or 1)

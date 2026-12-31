@@ -31,7 +31,7 @@ It happened four times in the public files this project uses. Loaded directly, t
 | Step | What it does |
 |---|---|
 | **Find** | Lists each operator's bucket daily and compares checksums, so new files *and* silently replaced old files are picked up |
-| **Check** | Verifies the archive and its columns, then runs 16 checks: ids, dates, positions, missing days, volume against last year, trips by hour of day, station ids, and more. A bad file is blocked and the old data stays |
+| **Check** | Verifies the archive and its columns, then runs 17 checks: ids, dates, positions, missing days, volume against last year, trips by hour of day, a clock that moved, station ids, and more. A bad file is blocked and the old data stays |
 | **Load** | One city-month is swapped in a single atomic step. Rerunning never double counts (tested) |
 | **Model** | dbt removes duplicates, works out real trip lengths across clock changes, and links renumbered stations. Only affected months are rebuilt |
 | **Test** | 19 dbt data tests, including "every raw row is accounted for", and 3 unit tests on the tricky logic |
@@ -50,7 +50,7 @@ It happened four times in the public files this project uses. Loaded directly, t
 | Untouched real files | 57 passed, 12 loaded with a warning, 0 blocked |
 | Chicago station ids matched | 1,294 of the 1,354 retired in the switch, covering 98.7% of their rides |
 
-**Does the gate work?** Nine real files were broken in 18 ways, and each broken copy was judged as the pipeline would judge it. **137 of 156 were caught** (`rideflow evaluate`):
+**Does the gate work?** Nine real files were broken in 19 ways, and each broken copy was judged as the pipeline would judge it. **154 of 165 were caught** (`rideflow evaluate`):
 
 | Fault | Caught |
 |---|---|
@@ -59,11 +59,13 @@ It happened four times in the public files this project uses. Loaded directly, t
 | UTC times, mixed date formats, swapped coordinates, swapped times | 36 of 36 |
 | Renamed categories, empty end times, ids rounded by a spreadsheet | 21 of 21 |
 | Stations blanked or renumbered (loads, with a warning) | 18 of 18 |
+| Times one hour late or one hour early | 18 of 18 |
 | Half of the trips missing, spread evenly | 7 of 9 |
-| Times one hour off | 1 of 9 |
 | 5% of trips missing, spread evenly | 0 of 9 |
 
-The last two are real blind spots. Ridership moves more than 5% from month to month anyway, so catching them needs a control total from the source. The limits were set with this file history in view, so expect a few more false warnings on a new source.
+The last one is a real blind spot. Ridership moves more than 5% from month to month anyway, so catching it needs a control total from the source.
+
+The first version caught only 1 of 9 files with times one hour late. A new check now slides the whole day hour by hour and asks where it fits last month best. All 66 pairs of real months fit best where they are, and every shifted copy fits better somewhere else. The check was written after that gap was known, so this row is not a surprise test. The limits were set with this file history in view, so expect a few more false warnings on a new source.
 
 ## Screenshots
 
